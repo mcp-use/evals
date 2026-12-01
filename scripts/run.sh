@@ -203,11 +203,11 @@ migrate=$(jq -c '.needsMigration // [] | .[] | {
   }' "$result" 2> /dev/null)
 if [ -n "$migrate" ]; then
   count=$(printf '%s\n' "$migrate" | wc -l | tr -d ' ')
-  all="mcp-use evals migrate --all --server $MANUFACT_SERVER"
+  all="mcp-use evals migrate --server $MANUFACT_SERVER"
   while IFS= read -r suite; do
     echo "::warning title=Manufact evals::$(jq -r '"Eval suite \(.ref) uses the deprecated multi-turn format. Migrate it now by running: \(.command)"' <<< "$suite")"
   done <<< "$migrate"
-  [ "$count" -gt 1 ] && echo "::warning title=Manufact evals::To migrate all $count of them at once, run: $all"
+  [ "$count" -gt 1 ] && echo "::warning title=Manufact evals::To migrate every suite on this server still in the old format, run: $all"
   {
     echo
     echo "> [!WARNING]"
