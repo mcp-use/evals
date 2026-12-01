@@ -155,7 +155,7 @@ While the suites run, the job log shows each suite's dashboard link, then a line
 
 A suite that can't start (Cloud rejects it, or the request keeps failing) doesn't stop the others: the report lists it under "did not start" with the reason, and it counts as failed. If no suite starts, the report still lists each one.
 
-A suite in the old multi-turn format (follow-up turns after the task) still runs, but it is deprecated: the job gets a warning annotation with the `mcp-use evals migrate` command that migrates it, and the comment and job summary end with a warning listing those commands. This needs an `@mcp-use/cli` release that reports these suites.
+A suite in the old multi-turn format (follow-up turns after the task) still runs, but it is deprecated: the job gets a warning annotation with the `mcp-use evals migrate` command that migrates it, and the comment and job summary end with a warning listing those commands. Both link to [Migrate multi-turn suites](https://docs.manufact.com/dashboard/testing#migrate-multi-turn-suites). This needs an `@mcp-use/cli` release that reports these suites.
 
 There's one comment per server, `profile` and `suites` selection, so jobs that run as different profiles each get their own, labelled with the profile. Later runs update it, first to the running note and then to their results, rather than adding a new comment. If the job is cancelled, the note says so. If the suites can't run at all (for example, the API key is wrong or no suite has a given slug or UUID), the comment shows the error instead.
 

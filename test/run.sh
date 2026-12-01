@@ -295,7 +295,8 @@ if [ -n "${EVALS_CLI_BIN:-}" ]; then
     '[ "$CODE" = 0 ]' \
     'grep -qx "passed=true" output' \
     'grep -qx "run-ids=run_suite_rome run_suite_cart" output' \
-    'grep -qxF "::warning title=Manufact evals::Eval suite rome-weather uses the deprecated multi-turn format. Migrate it now by running: mcp-use evals migrate rome-weather --server 11111111-1111-4111-8111-111111111111" stdout' \
+    'grep -qxF "::warning title=Manufact evals::Eval suite rome-weather uses the deprecated multi-turn format. Migrate it now by running: mcp-use evals migrate rome-weather --server 11111111-1111-4111-8111-111111111111 (what migrating changes: https://docs.manufact.com/dashboard/testing#migrate-multi-turn-suites)" stdout' \
+    'grep -qxF "> [What migrating changes](https://docs.manufact.com/dashboard/testing#migrate-multi-turn-suites)" gh.body' \
     '[ "$(grep -c "^::warning" stdout)" = 1 ]' \
     'grep -qF "> **1 suite uses the deprecated multi-turn format.** Migrate it now by running:" summary' \
     'grep -qxF "> mcp-use evals migrate rome-weather --server 11111111-1111-4111-8111-111111111111" gh.body'
