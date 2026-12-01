@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 const scenario = process.env.MOCK_SCENARIO ?? "pass";
 const SERVER = "11111111-1111-4111-8111-111111111111";
 const suites = [
-  { id: "suite_rome", name: "Rome weather" },
+  { id: "suite_rome", slug: "rome-weather", name: "Rome weather" },
   { id: "suite_cart", name: "Checkout | cart" },
   { id: "suite_off", name: "Disabled", enabled: false },
 ].map((suite) => ({
@@ -22,6 +22,11 @@ const suites = [
   clientTargets: ["inspector"],
   clientSettings: {},
   runs: [],
+  // Cloud's warning on a suite in the old multi-turn format.
+  warnings:
+    scenario === "multiturn" && suite.id === "suite_rome"
+      ? [{ code: "EVAL_SUITE_MULTI_TURN_DEPRECATED", message: "Multi-turn suites are deprecated." }]
+      : [],
   ...suite,
 }));
 
@@ -48,7 +53,7 @@ function execution(pass, runId) {
 }
 
 function run(id, suiteId) {
-  const pass = ["pass", "flaky"].includes(scenario) || suiteId === "suite_rome";
+  const pass = ["pass", "flaky", "multiturn"].includes(scenario) || suiteId === "suite_rome";
   if (scenario === "timeout")
     return { id, suiteId, status: "running", pass: null, score: null, serverUrl: "https://weather.run.mcp-use.com/mcp", createdAt: "2026-11-18T00:00:00Z", scenarios: [] };
   return {

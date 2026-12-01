@@ -139,7 +139,8 @@ runs=$(jq -r '.runs | length' "$result" 2> /dev/null || echo 0)
 unstarted=$(jq '.notStarted // [] | length' "$result" 2> /dev/null || echo 0)
 if [ "${runs:-0}" -eq 0 ] && [ "${unstarted:-0}" -eq 0 ]; then
   # No results (bad API key, unknown server or suite ID, usage error...): use the CLI's error line.
-  message=$(grep -v '^$' "$errors" | head -n 1)
+  # Skip the CLI's "! " warning lines, which the annotations below cover.
+  message=$(grep -v -e '^$' -e '^! ' "$errors" | head -n 1)
   message="${message:-mcp-use evals run exited with code $code}"
   error "$message"
   {
@@ -193,6 +194,36 @@ else
     error "$message"
     code=1
   fi
+fi
+
+# Old multi-turn suites still run, but are deprecated: say which command migrates each one.
+migrate=$(jq -c '.needsMigration // [] | .[] | {
+    ref: (if (.slug // "") == "" then .id else .slug end),
+    command: (.command // "mcp-use evals migrate \(if (.slug // "") == "" then .id else .slug end) --server \(env.MANUFACT_SERVER)")
+  }' "$result" 2> /dev/null)
+if [ -n "$migrate" ]; then
+  count=$(printf '%s\n' "$migrate" | wc -l | tr -d ' ')
+  all="mcp-use evals migrate --all --server $MANUFACT_SERVER"
+  while IFS= read -r suite; do
+    echo "::warning title=Manufact evals::$(jq -r '"Eval suite \(.ref) uses the deprecated multi-turn format. Migrate it now by running: \(.command)"' <<< "$suite")"
+  done <<< "$migrate"
+  [ "$count" -gt 1 ] && echo "::warning title=Manufact evals::To migrate all $count of them at once, run: $all"
+  {
+    echo
+    echo "> [!WARNING]"
+    if [ "$count" -eq 1 ]; then
+      echo "> **1 suite uses the deprecated multi-turn format.** Migrate it now by running:"
+    else
+      echo "> **$count suites use the deprecated multi-turn format.** Migrate them now by running:"
+    fi
+    echo '> ```sh'
+    if [ "$count" -eq 1 ]; then
+      jq -r '"> \(.command)"' <<< "$migrate"
+    else
+      echo "> $all"
+    fi
+    echo '> ```'
+  } >> "$markdown"
 fi
 
 tail -n +2 "$markdown" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
