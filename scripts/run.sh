@@ -28,14 +28,14 @@ rm -f "$result" "$errors" "$markdown" "$markdown.body" "$markdown.running"
 output() { echo "$1=$2" >> "${GITHUB_OUTPUT:-/dev/null}"; }
 error() { echo "::error title=Manufact evals::$1"; }
 
-# One suite ID per line, passed to the CLI as they are.
+# One suite slug or UUID per line, passed to the CLI as they are.
 suites=()
 while IFS= read -r line; do
   line="${line#"${line%%[![:space:]]*}"}"
   line="${line%"${line##*[![:space:]]}"}"
   [ -z "$line" ] && continue
   if [ "${line:0:1}" = "-" ]; then
-    error "\"$line\" isn't a suite ID: it starts with '-', which the CLI reads as an option."
+    error "\"$line\" isn't a suite slug or UUID: it starts with '-', which the CLI reads as an option."
     exit 1
   fi
   suites+=("$line")

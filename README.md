@@ -42,7 +42,7 @@ Evals run against your server's **production** deployment. Run the action after 
 
 ### Run some suites
 
-List suite IDs in `suites`, one per line:
+List suites in `suites`, one per line, each by its slug or UUID:
 
 ```yaml
       - uses: mcp-use/evals@v1
@@ -50,11 +50,11 @@ List suite IDs in `suites`, one per line:
           api-key: ${{ secrets.MANUFACT_API_KEY }}
           server: e3b0c442-98fc-4c14-9afb-f4c8996fb924
           suites: |
-            8d0f6b1e-2a4c-4e8b-9f3a-6c1d2e7b5a90
+            rome-weather
             4c7a2e19-5b3d-4f80-a6e1-9d2b7c8f0e35
 ```
 
-A suite's ID is in its dashboard URL, after `/evals/suites/`. Leave `suites` empty to run every enabled suite.
+A suite's slug is the `id` in its suite file (`mcp-use evals list` shows it too), and its UUID is in its dashboard URL, after `/evals/suites/`. Leave `suites` empty to run every enabled suite.
 
 ### Keep suites in the repository
 
@@ -128,7 +128,7 @@ https://manufact.com/cloud/<org>/servers/e3b0c442-98fc-4c14-9afb-f4c8996fb924/ov
 | --- | --- | --- |
 | `api-key` | | Required. Manufact API key, scoped to the server's organization. Store it as a secret. See [how to create an API key](https://docs.manufact.com/dashboard/api-keys). |
 | `server` | | Required. Server ID: the UUID in the server's dashboard URL. See [Find your server ID](#find-your-server-id). |
-| `suites` | every enabled suite | IDs of the suites to run, one suite ID per line. |
+| `suites` | every enabled suite | Suites to run, one per line, each by its slug or UUID. |
 | `profile` | the server's own | ID of a profile of the server's organization to sign in with instead, to run the suites as a different account. Not for native apps or clients running the plugin lifecycle. |
 | `timeout` | `1800` | Seconds to wait for the runs. Runs still going at the timeout keep running on Manufact Cloud, and the step fails. |
 | `fail-on` | `failed` | `failed` fails the job when a suite fails, is cancelled, times out, or can't start. `none` only fails it when the suites can't run at all (for example, a bad API key). |
@@ -157,7 +157,7 @@ A suite that can't start (Cloud rejects it, or the request keeps failing) doesn'
 
 A suite in the old multi-turn format (follow-up turns after the task) still runs, but it is deprecated: the job gets a warning annotation with the `mcp-use evals migrate` command that migrates it, and the comment and job summary end with a warning listing those commands. This needs an `@mcp-use/cli` release that reports these suites.
 
-There's one comment per server, `profile` and `suites` selection, so jobs that run as different profiles each get their own, labelled with the profile. Later runs update it, first to the running note and then to their results, rather than adding a new comment. If the job is cancelled, the note says so. If the suites can't run at all (for example, the API key is wrong or a suite ID doesn't exist), the comment shows the error instead.
+There's one comment per server, `profile` and `suites` selection, so jobs that run as different profiles each get their own, labelled with the profile. Later runs update it, first to the running note and then to their results, rather than adding a new comment. If the job is cancelled, the note says so. If the suites can't run at all (for example, the API key is wrong or no suite has a given slug or UUID), the comment shows the error instead.
 
 Commenting needs the job to have `pull-requests: write`. Without it, the action logs one warning and carries on; the eval result is unaffected. Pull requests from forks get a read-only token, so there's no comment for those.
 

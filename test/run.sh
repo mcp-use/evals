@@ -285,7 +285,7 @@ check "comment false posts nothing" fail pull_request INPUT_COMMENT=false \
 
 check "a suite starting with - is refused" pass push INPUT_SUITES=-x \
   '[ "$CODE" = 1 ]' \
-  'grep -q "isn.t a suite ID" stdout' \
+  'grep -q "isn.t a suite slug or UUID" stdout' \
   '[ ! -s requests ]'
 
 # Needs a CLI that reports needsMigration (after 5.4.0): run it with EVALS_CLI_BIN
