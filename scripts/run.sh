@@ -28,14 +28,14 @@ rm -f "$result" "$errors" "$markdown" "$markdown.body" "$markdown.running"
 output() { echo "$1=$2" >> "${GITHUB_OUTPUT:-/dev/null}"; }
 error() { echo "::error title=Manufact evals::$1"; }
 
-# One suite ID per line, passed to the CLI as they are.
+# One suite slug or UUID per line, passed to the CLI as they are.
 suites=()
 while IFS= read -r line; do
   line="${line#"${line%%[![:space:]]*}"}"
   line="${line%"${line##*[![:space:]]}"}"
   [ -z "$line" ] && continue
   if [ "${line:0:1}" = "-" ]; then
-    error "\"$line\" isn't a suite ID: it starts with '-', which the CLI reads as an option."
+    error "\"$line\" isn't a suite slug or UUID: it starts with '-', which the CLI reads as an option."
     exit 1
   fi
   suites+=("$line")
@@ -139,7 +139,8 @@ runs=$(jq -r '.runs | length' "$result" 2> /dev/null || echo 0)
 unstarted=$(jq '.notStarted // [] | length' "$result" 2> /dev/null || echo 0)
 if [ "${runs:-0}" -eq 0 ] && [ "${unstarted:-0}" -eq 0 ]; then
   # No results (bad API key, unknown server or suite ID, usage error...): use the CLI's error line.
-  message=$(grep -v '^$' "$errors" | head -n 1)
+  # Skip the CLI's "! " warning lines, which the annotations below cover.
+  message=$(grep -v -e '^$' -e '^! ' "$errors" | head -n 1)
   message="${message:-mcp-use evals run exited with code $code}"
   error "$message"
   {
@@ -193,6 +194,39 @@ else
     error "$message"
     code=1
   fi
+fi
+
+# Old multi-turn suites still run, but are deprecated: say which command migrates each one.
+migrate=$(jq -c '.needsMigration // [] | .[] | {
+    ref: (if (.slug // "") == "" then .id else .slug end),
+    command: (.command // "mcp-use evals migrate \(if (.slug // "") == "" then .id else .slug end) --server \(env.MANUFACT_SERVER)")
+  }' "$result" 2> /dev/null)
+if [ -n "$migrate" ]; then
+  count=$(printf '%s\n' "$migrate" | wc -l | tr -d ' ')
+  all="mcp-use evals migrate --server $MANUFACT_SERVER"
+  docs="https://docs.manufact.com/dashboard/testing#migrate-multi-turn-suites"
+  while IFS= read -r suite; do
+    echo "::warning title=Manufact evals::$(jq -r --arg docs "$docs" '"Eval suite \(.ref) uses the deprecated multi-turn format. Migrate it now by running: \(.command) (what migrating changes: \($docs))"' <<< "$suite")"
+  done <<< "$migrate"
+  [ "$count" -gt 1 ] && echo "::warning title=Manufact evals::To migrate every suite on this server still in the old format, run: $all (what migrating changes: $docs)"
+  {
+    echo
+    echo "> [!WARNING]"
+    if [ "$count" -eq 1 ]; then
+      echo "> **1 suite uses the deprecated multi-turn format.** Migrate it now by running:"
+    else
+      echo "> **$count suites use the deprecated multi-turn format.** Migrate them now by running:"
+    fi
+    echo '> ```sh'
+    if [ "$count" -eq 1 ]; then
+      jq -r '"> \(.command)"' <<< "$migrate"
+    else
+      echo "> $all"
+    fi
+    echo '> ```'
+    echo ">"
+    echo "> [What migrating changes]($docs)"
+  } >> "$markdown"
 fi
 
 tail -n +2 "$markdown" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"

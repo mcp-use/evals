@@ -285,9 +285,18 @@ check "comment false posts nothing" fail pull_request INPUT_COMMENT=false \
 
 check "a suite starting with - is refused" pass push INPUT_SUITES=-x \
   '[ "$CODE" = 1 ]' \
-  'grep -q "isn.t a suite ID" stdout' \
+  'grep -q "isn.t a suite slug or UUID" stdout' \
   '[ ! -s requests ]'
 
+check "an old multi-turn suite runs with a warning to migrate it" multiturn pull_request \
+  '[ "$CODE" = 0 ]' \
+  'grep -qx "passed=true" output' \
+  'grep -qx "run-ids=run_suite_rome run_suite_cart" output' \
+  'grep -qxF "::warning title=Manufact evals::Eval suite rome-weather uses the deprecated multi-turn format. Migrate it now by running: mcp-use evals migrate rome-weather --server 11111111-1111-4111-8111-111111111111 (what migrating changes: https://docs.manufact.com/dashboard/testing#migrate-multi-turn-suites)" stdout' \
+  'grep -qxF "> [What migrating changes](https://docs.manufact.com/dashboard/testing#migrate-multi-turn-suites)" gh.body' \
+  '[ "$(grep -c "^::warning" stdout)" = 1 ]' \
+  'grep -qF "> **1 suite uses the deprecated multi-turn format.** Migrate it now by running:" summary' \
+  'grep -qxF "> mcp-use evals migrate rome-weather --server 11111111-1111-4111-8111-111111111111" gh.body'
 check "fail-on must be known" pass push INPUT_FAIL_ON=warnings \
   '[ "$CODE" = 1 ]' \
   'grep -q "fail-on must be none or failed" stdout'
